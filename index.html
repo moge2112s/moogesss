@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>የኢትዮጵያ ቀን መቁጠሪያ · Ethiopian Calendar</title>
+<link rel="icon" type="image/webp" href="icon.webp">
+<link rel="apple-touch-icon" href="icon.webp">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#10312a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Instrument+Sans:wght@400;600&family=Noto+Sans+Ethiopic:wght@400;600&family=Noto+Serif+Ethiopic:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+<div class="app" id="app" data-lang="both">
+
+  <aside class="side">
+    <div class="top-bar">
+      <div class="menu-wrap">
+        <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">☰ <span class="am">ሜኑ</span><span class="en">Menu</span></button>
+        <div class="menu" id="menu" hidden>
+          <button class="item" data-act="today"><span class="am">ወደ ዛሬ ሂድ</span><span class="en">Go to today</span></button>
+          <button class="item" data-act="month"><span class="am">በዚህ ወር ያሉ በዓላት</span><span class="en">Holidays this month</span></button>
+          <button class="item" data-act="upcoming"><span class="am">የሚመጡ በዓላት</span><span class="en">Upcoming holidays</span></button>
+          <button class="item" data-act="conv"><span class="am">የቀን መቀየሪያ</span><span class="en">Date converter</span></button>
+          <div class="lang">
+            <p><span class="am">ቋንቋ</span><span class="en">Language</span></p>
+            <div class="seg">
+              <button data-act="lang" data-l="am" aria-pressed="false">አማርኛ</button>
+              <button data-act="lang" data-l="en" aria-pressed="false">English</button>
+              <button data-act="lang" data-l="both" aria-pressed="true">ሁለቱም · Both</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <img class="brand-logo" src="icon.webp" alt="የኢትዮጵያ ቀን መቁጠሪያ አዶ">
+    </div>
+
+    <div>
+      <h1 class="month" id="mName"></h1>
+      <p class="year" id="yName"></p>
+      <p class="range" id="range"></p>
+    </div>
+
+    <div class="clock" aria-label="Clock">
+      <div class="lbl"><span class="am">የኢትዮጵያ ሰዓት</span><span class="en">Ethiopian time</span></div>
+      <div class="et"><span id="etTime">--:--:--</span><small id="etPart"></small></div>
+      <div class="std"><span class="am">መደበኛ ሰዓት</span><span class="en">Standard time</span> <b id="stdTime"></b></div>
+    </div>
+
+    <div class="legend">
+      <span class="k"><i class="dot orth"></i><span class="am">ኦርቶዶክስ</span><span class="en">Orthodox</span></span>
+      <span class="k"><i class="dot mus"></i><span class="am">ሙስሊም</span><span class="en">Muslim</span></span>
+      <span class="k"><i class="dot nat"></i><span class="am">ሀገራዊ</span><span class="en">National</span></span>
+      <span class="k"><i class="pubkey"></i><span class="am">የሕዝብ በዓል</span><span class="en">Public holiday</span></span>
+    </div>
+
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <button id="prev" aria-label="Previous month / ያለፈው ወር">‹</button>
+      <select id="mSel" aria-label="Month / ወር"></select>
+      <input id="ySel" type="number" min="1" max="9999" aria-label="Year / ዓመት">
+      <button id="next" aria-label="Next month / ቀጣዩ ወር">›</button>
+      <button id="today" class="today-btn"><span class="am">ዛሬ</span><span class="en">Today</span></button>
+    </div>
+
+    <div class="grid" id="dows"></div>
+    <div class="grid" id="days"></div>
+
+    <div class="modal" id="modal" hidden>
+      <div class="sheet" role="dialog" aria-modal="true">
+        <button class="close" id="close" aria-label="Close / ዝጋ">×</button>
+        <div class="detail" id="detail"></div>
+      </div>
+    </div>
+
+    <p class="note">
+      <span class="am">የሙስሊም በዓላት ቀን በጨረቃ እይታ ምክንያት በአንድ ቀን ሊለያይ ይችላል።</span>
+      <span class="en">Muslim holiday dates follow the Umm al-Qura calendar and can shift by a day depending on moon sighting.</span>
+    </p>
+  </main>
+</div>
+
+<!-- ===================== JavaScript ===================== -->
+<script>
+/* ---------- names ---------- */
+const MONTHS = [
+  ["መስከረም","Meskerem"],["ጥቅምት","Tikimt"],["ኅዳር","Hidar"],["ታኅሣሥ","Tahsas"],
+  ["ጥር","Tir"],["የካቲት","Yekatit"],["መጋቢት","Megabit"],["ሚያዝያ","Miyazia"],
+  ["ግንቦት","Ginbot"],["ሰኔ","Sene"],["ሐምሌ","Hamle"],["ነሐሴ","Nehase"],["ጳጉሜ","Pagume"]
+];
+// [Amharic, Ethiopian-name, English long, English short]
+const DAYS = [
+  ["እሁድ","Ehud","Sunday","Sun"],["ሰኞ","Segno","Monday","Mon"],["ማክሰኞ","Maksegno","Tuesday","Tue"],
+  ["ረቡዕ","Rebu","Wednesday","Wed"],["ሐሙስ","Hamus","Thursday","Thu"],["ዓርብ","Arb","Friday","Fri"],["ቅዳሜ","Kidame","Saturday","Sat"]
+];
+const GM = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+/* ---------- calendar maths (Julian Day Number based) ---------- */
+const EPOCH = 1723856;                       // JDN of 1 Meskerem, year 0 E.C.
+const mod = (a, n) => ((a % n) + n) % n;
+
+function gToJdn(y, m, d){
+  const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+  return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+}
+function jdnToG(j){
+  const a = j + 32044, b = Math.floor((4 * a + 3) / 146097), c = a - Math.floor(146097 * b / 4);
+  const d = Math.floor((4 * c + 3) / 1461), e = c - Math.floor(1461 * d / 4), m = Math.floor((5 * e + 2) / 153);
+  return { d: e - Math.floor((153 * m + 2) / 5) + 1, m: m + 3 - 12 * Math.floor(m / 10), y: 100 * b + d - 4800 + Math.floor(m / 10) };
+}
+function eToJdn(y, m, d){ return EPOCH + 365 * y + Math.floor(y / 4) + 30 * (m - 1) + d - 1; }
+function jdnToE(j){
+  const r = j - EPOCH, q = Math.floor(r / 1461), rr = mod(r, 1461);
+  const n = rr % 365 + 365 * Math.floor(rr / 1460);
+  return { y: 4 * q + Math.floor(rr / 365) - Math.floor(rr / 1460), m: Math.floor(n / 30) + 1, d: n % 30 + 1 };
+}
+const dim = (y, m) => m < 13 ? 30 : (y % 4 === 3 ? 6 : 5);   // Pagume has 6 days in a leap year
+const weekday = jdn => (jdn + 1) % 7;                          // 0 = Sunday
+
+/* Orthodox (Ethiopian) Easter = Julian-calendar Easter, returned as JDN */
+const easterCache = {};
+function easter(y){
+  if (easterCache[y]) return easterCache[y];
+  const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7;
+  const m = Math.floor((d + e + 114) / 31), day = (d + e + 114) % 31 + 1;      // Julian date
+  const aa = Math.floor((14 - m) / 12), yy = y + 4800 - aa, mm = m + 12 * aa - 3;
+  return easterCache[y] = day + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - 32083;
+}
+
+/* Hijri date from the browser's built-in Umm al-Qura calendar */
+let hNum = null, hLong = null;
+try {
+  hNum  = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day:'numeric', month:'numeric', year:'numeric', timeZone:'UTC' });
+  hLong = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { dateStyle:'long', timeZone:'UTC' });
+} catch (e) {}
+function hijri(jdn){
+  if (!hNum) return null;
+  try {
+    const g = jdnToG(jdn), dt = new Date(Date.UTC(g.y, g.m - 1, g.d, 12));
+    const p = hNum.formatToParts(dt), get = t => parseInt(p.find(x => x.type === t).value, 10);
+    return { m: get('month'), d: get('day'), text: hLong.format(dt) };
+  } catch (e) { return null; }
+}
+
+/* ---------- holidays ---------- */
+/* [month, day, Amharic, English, kind, isPublicHoliday]
+   day as [normal, leapShift] = day changes when the year is divisible by 4 */
+const ET = [
+  [1, 1,  "እንቁጣጣሽ (አዲስ ዓመት)", "Enkutatash (Ethiopian New Year)", "nat", true],
+  [1, 16, "የመስቀል ደመራ", "Demera (eve of Meskel)", "orth", false],
+  [1, 17, "መስቀል", "Meskel", "orth", true],
+  [3, 19, "ቅዱስ ገብርኤል", "St. Gabriel", "orth", false],
+  [3, 21, "ጽዮን ማርያም", "Tsion Mariam", "orth", false],
+  [4, 19, "ቅዱስ ገብርኤል", "St. Gabriel", "orth", false],
+  [4, [28, 27], "የገና ዋዜማ", "Genna eve", "orth", false],
+  [4, [29, 28], "ገና (ልደት)", "Genna (Ethiopian Christmas)", "orth", true],
+  [5, [10, 9],  "ከተራ", "Ketera (eve of Timket)", "orth", false],
+  [5, [11, 10], "ጥምቀት", "Timket (Epiphany)", "orth", true],
+  [6, 16, "ኪዳነ ምሕረት", "Kidane Mihret", "orth", false],
+  [6, 23, "የዓድዋ ድል በዓል", "Adwa Victory Day", "nat", true],
+  [9, 1,  "ልደታ ለማርያም", "Lideta Mariam", "orth", false],
+  [9, 20, "ደርግ የወደቀበት ቀን", "Downfall of the Derg", "nat", true],
+  [8, 27, "የአርበኞች ቀን", "Patriots' Victory Day", "nat", true],
+  [12, 13, "ቡሄ", "Buhe (Debre Tabor)", "orth", false],
+  [12, 16, "ፍልሰታ ለማርያም", "Filseta (Assumption of Mary)", "orth", false]
+];
+const EASTER = [  // [days from Easter, Amharic, English, kind, public]
+  [-55, "የዐቢይ ጾም መጀመሪያ", "Great Lent (Abiy Tsom) begins", "orth", false],
+  [-7,  "ሆሳዕና", "Hosaena (Palm Sunday)", "orth", false],
+  [-2,  "ስቅለት", "Siklet (Good Friday)", "orth", true],
+  [0,   "ትንሣኤ (ፋሲካ)", "Fasika (Ethiopian Easter)", "orth", true]
+];
+const MUS = [     // [hijri month, hijri day, Amharic, English, public]
+  [1, 1,  "ዓመተ ሒጅራ", "Islamic New Year", false],
+  [3, 12, "መውሊድ", "Mawlid an-Nabi", true],
+  [9, 1,  "ረመዳን ይጀምራል", "Ramadan begins", false],
+  [10, 1, "ኢድ አል-ፈጥር", "Eid al-Fitr", true],
+  [12, 9, "የዐረፋ ዋዜማ", "Day of Arafah", false],
+  [12, 10,"ኢድ አል-አድሐ (አረፋ)", "Eid al-Adha (Arefa)", true]
+];
+
+function eventsFor(ey, em, ed, jdn){
+  const out = [], g = jdnToG(jdn), shift = ey % 4 === 0 ? 1 : 0;
+  for (const [m, d, am, en, kind, pub] of ET){
+    const day = Array.isArray(d) ? d[shift] : d;
+    if (m === em && day === ed) out.push({ am, en, kind, pub });
+  }
+  const E = easter(g.y);
+  for (const [off, am, en, kind, pub] of EASTER) if (jdn === E + off) out.push({ am, en, kind, pub });
+  if (g.m === 5 && g.d === 1) out.push({ am: "የሠራተኞች ቀን", en: "International Labour Day", kind: "nat", pub: true });
+  const h = hijri(jdn);
+  if (h) for (const [hm, hd, am, en, pub] of MUS) if (h.m === hm && h.d === hd) out.push({ am, en, kind: "mus", pub });
+  return out;
+}
+
+/* ---------- UI ---------- */
+const $ = s => document.querySelector(s);
+const app = $('#app'), detail = $('#detail'), modal = $('#modal'), menu = $('#menu'), menuBtn = $('#menuBtn');
+const t = (am, en) => `<span class="am">${am}</span><span class="en">${en}</span>`;
+const p2 = x => String(x).padStart(2, '0');
+const state = { y: 0, m: 1, sel: 1 };
+
+const todayE = () => { const n = new Date(); return jdnToE(gToJdn(n.getFullYear(), n.getMonth() + 1, n.getDate())); };
+const gLabel = g => `${GM[g.m - 1]} ${g.d}, ${g.y}`;
+const longG = g => new Date(Date.UTC(g.y, g.m - 1, g.d, 12)).toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric', timeZone:'UTC' });
+const tagHtml = () => `<span class="tag">${t('የሕዝብ በዓል', 'Public holiday')}</span>`;
+
+function init(){
+  $('#dows').innerHTML = DAYS.map(d => `<div class="dow"><span class="am">${d[0]}</span><span class="en">${d[3]}</span></div>`).join('');
+  $('#mSel').innerHTML = MONTHS.map((m, i) => `<option value="${i + 1}">${m[0]} · ${m[1]}</option>`).join('');
+  goToday();
+  tick(); setInterval(tick, 1000);
+}
+function goToday(){ const n = todayE(); state.y = n.y; state.m = n.m; state.sel = n.d; render(); }
+
+function render(){
+  const { y, m } = state, len = dim(y, m);
+  if (state.sel > len) state.sel = len;
+  const first = eToJdn(y, m, 1), startDow = weekday(first), now = todayE();
+  let html = '';
+  for (let i = 0; i < startDow; i++) html += '<div class="cell blank" aria-hidden="true"></div>';
+  for (let d = 1; d <= len; d++){
+    const jdn = first + d - 1, g = jdnToG(jdn), evs = eventsFor(y, m, d, jdn);
+    const isToday = now.y === y && now.m === m && now.d === d, isSel = state.sel === d;
+    const gl = (d === 1 || g.d === 1) ? `${GM[g.m - 1]} ${g.d}` : g.d;
+    html += `<button class="cell${evs.some(e => e.pub) ? ' pub' : ''}${isToday ? ' today' : ''}${isSel ? ' sel' : ''}${weekday(jdn) === 0 ? ' sun' : ''}"
+      data-d="${d}" aria-pressed="${isSel}" aria-label="${MONTHS[m - 1][1]} ${d}, ${gLabel(g)}${evs.length ? ': ' + evs.map(e => e.en).join(', ') : ''}">
+      <span class="top"><span class="n">${d}</span><span class="g">${gl}</span></span>
+      ${evs.length ? `<span class="ev">${t(evs[0].am, evs[0].en)}</span>` : ''}
+      <span class="dots">${evs.map(e => `<i class="dot ${e.kind}"></i>`).join('')}</span>
+    </button>`;
+  }
+  $('#days').innerHTML = html;
+  $('#mName').innerHTML = t(MONTHS[m - 1][0], MONTHS[m - 1][1]);
+  $('#yName').innerHTML = t(`${y} ዓ.ም`, `${y} E.C.`);
+  const g1 = jdnToG(first), g2 = jdnToG(first + len - 1);
+  $('#range').textContent = `${gLabel(g1)} – ${gLabel(g2)}`;
+  $('#mSel').value = m; $('#ySel').value = y;
+}
+
+/* ---------- popup (day details, holiday lists, converter) ---------- */
+function showModal(html, onInput){
+  detail.innerHTML = html; detail.oninput = onInput || null;
+  modal.hidden = false; $('#close').focus();
+}
+function closeModal(){
+  modal.hidden = true;
+  const c = $(`.cell[data-d="${state.sel}"]`); if (c) c.focus();
+}
+
+function dayHtml(){
+  const { y, m } = state, d = state.sel, jdn = eToJdn(y, m, d), dow = weekday(jdn);
+  const g = jdnToG(jdn), h = hijri(jdn), evs = eventsFor(y, m, d, jdn);
+  const gDate = new Date(Date.UTC(g.y, g.m - 1, g.d, 12)).toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric', timeZone:'UTC' });
+  const list = evs.length
+    ? `<ul>${evs.map(e => `<li><i class="dot ${e.kind}"></i><div><div class="hname">${t(e.am, e.en)}</div>${e.pub ? tagHtml() : ''}</div></li>`).join('')}</ul>`
+    : `<p class="none">${t('በዚህ ቀን በዓል የለም', 'No holiday on this day')}</p>`;
+  return `
+    <h3>${t(`${DAYS[dow][0]}፣ ${MONTHS[m - 1][0]} ${d} ቀን ${y} ዓ.ም`, `${DAYS[dow][2]}, ${MONTHS[m - 1][1]} ${d}, ${y} E.C.`)}</h3>
+    ${list}
+    <dl>
+      <dt>${t('የኢትዮጵያ', 'Ethiopian')}</dt><dd>${DAYS[dow][1]}, ${MONTHS[m - 1][1]} ${d}, ${y}</dd>
+      <dt>${t('ግሪጎሪያን', 'Gregorian')}</dt><dd>${gDate}</dd>
+      ${h ? `<dt>${t('ሂጅሪ', 'Hijri')}</dt><dd>${h.text}</dd>` : ''}
+    </dl>`;
+}
+
+function holidayRows(items){
+  if (!items.length) return `<p class="none">${t('በዓል የለም', 'No holidays found')}</p>`;
+  return `<ul class="hl">${items.map(it => `<li><button class="hrow" data-y="${it.y}" data-m="${it.m}" data-d="${it.d}">
+    <span class="hd"><b>${it.d}</b><small>${t(MONTHS[it.m - 1][0], MONTHS[it.m - 1][1])}</small></span>
+    <span class="hn">${it.evs.map(e => `<span class="hline"><i class="dot ${e.kind}"></i><span><span class="nm">${t(e.am, e.en)}</span>${e.pub ? tagHtml() : ''}</span></span>`).join('')}
+    <small class="gd">${it.y} E.C. · ${gLabel(jdnToG(it.jdn))}</small></span></button></li>`).join('')}</ul>`;
+}
+function monthListHtml(){
+  const { y, m } = state, first = eToJdn(y, m, 1), items = [];
+  for (let d = 1; d <= dim(y, m); d++){ const evs = eventsFor(y, m, d, first + d - 1); if (evs.length) items.push({ y, m, d, jdn: first + d - 1, evs }); }
+  return `<h3>${t(`${MONTHS[m - 1][0]} ${y} — በዓላት`, `Holidays in ${MONTHS[m - 1][1]} ${y}`)}</h3>${holidayRows(items)}`;
+}
+function upcomingHtml(){
+  const n = new Date(), start = gToJdn(n.getFullYear(), n.getMonth() + 1, n.getDate()), items = [];
+  for (let i = 0; i < 420 && items.length < 10; i++){
+    const jdn = start + i, e = jdnToE(jdn), evs = eventsFor(e.y, e.m, e.d, jdn);
+    if (evs.length) items.push({ y: e.y, m: e.m, d: e.d, jdn, evs });
+  }
+  return `<h3>${t('የሚመጡ በዓላት', 'Upcoming holidays')}</h3>${holidayRows(items)}`;
+}
+
+/* ---------- date converter ---------- */
+function openConverter(){
+  const n = todayE(), gd = new Date();
+  const iso = `${gd.getFullYear()}-${p2(gd.getMonth() + 1)}-${p2(gd.getDate())}`;
+  showModal(`<h3>${t('የቀን መቀየሪያ', 'Date converter')}</h3><div class="conv">
+    <label>${t('ኢትዮጵያ → ግሪጎሪያን', 'Ethiopian → Gregorian')}</label>
+    <div class="row">
+      <select id="cEm">${MONTHS.map((mm, i) => `<option value="${i + 1}"${i + 1 === n.m ? ' selected' : ''}>${mm[0]} · ${mm[1]}</option>`).join('')}</select>
+      <input id="cEd" type="number" min="1" max="30" value="${n.d}" aria-label="Day">
+      <input id="cEy" type="number" min="1" value="${n.y}" aria-label="Year">
+    </div>
+    <p class="out" id="cOut1"></p>
+    <label>${t('ግሪጎሪያን → ኢትዮጵያ', 'Gregorian → Ethiopian')}</label>
+    <input id="cG" type="date" value="${iso}">
+    <p class="out" id="cOut2"></p></div>`, updateConv);
+  updateConv();
+}
+function updateConv(){
+  const y = parseInt($('#cEy').value, 10), m = +$('#cEm').value, dr = parseInt($('#cEd').value, 10);
+  if (y >= 1 && dr >= 1){
+    const d = Math.min(dr, dim(y, m)), j = eToJdn(y, m, d), w = weekday(j), gs = longG(jdnToG(j));
+    $('#cOut1').innerHTML = t(`${DAYS[w][0]}፣ ${gs}`, `${DAYS[w][2]}, ${gs}`) + (d !== dr ? `<br>${t(`${MONTHS[m - 1][0]} ${dim(y, m)} ቀን ብቻ ነው`, `${MONTHS[m - 1][1]} has only ${dim(y, m)} days`)}` : '');
+  } else $('#cOut1').textContent = '';
+  const v = $('#cG').value.split('-').map(Number);
+  if (v.length === 3 && v[0] >= 1 && v[1] && v[2]){
+    const j = gToJdn(v[0], v[1], v[2]), e = jdnToE(j), w = weekday(j);
+    $('#cOut2').innerHTML = t(`${DAYS[w][0]}፣ ${MONTHS[e.m - 1][0]} ${e.d} ቀን ${e.y} ዓ.ም`, `${DAYS[w][2]}, ${MONTHS[e.m - 1][1]} ${e.d}, ${e.y} E.C.`);
+  } else $('#cOut2').textContent = '';
+}
+
+/* ---------- live clock (Ethiopian time = standard time − 6 hours) ---------- */
+let lastDay = new Date().getDate();
+function tick(){
+  const n = new Date(), h = n.getHours();
+  const eh = ((h - 6) % 12 + 12) % 12 || 12;
+  $('#etTime').textContent = `${eh}:${p2(n.getMinutes())}:${p2(n.getSeconds())}`;
+  const part = h < 6 ? ['ሌሊት', 'Night'] : h < 12 ? ['ጠዋት', 'Morning'] : h < 18 ? ['ከሰዓት', 'Afternoon'] : ['ማታ', 'Evening'];
+  $('#etPart').innerHTML = t(part[0], part[1]);
+  $('#stdTime').textContent = n.toLocaleTimeString('en-US');
+  if (n.getDate() !== lastDay){ lastDay = n.getDate(); render(); }      // new day: refresh "today" highlight
+}
+
+/* ---------- menu ---------- */
+function setMenu(open){ menu.hidden = !open; menuBtn.setAttribute('aria-expanded', open); }
+menuBtn.onclick = e => { e.stopPropagation(); setMenu(menu.hidden); };
+document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menu-wrap')) setMenu(false); });
+menu.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'lang'){                                           // language: menu stays open
+    app.dataset.lang = b.dataset.l;
+    menu.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    return;
+  }
+  setMenu(false);
+  if (a === 'today') goToday();
+  if (a === 'month') showModal(monthListHtml());
+  if (a === 'upcoming') showModal(upcomingHtml());
+  if (a === 'conv') openConverter();
+});
+
+/* ---------- events ---------- */
+function go(dm){
+  state.m += dm;
+  if (state.m < 1){ state.m = 13; state.y--; }
+  if (state.m > 13){ state.m = 1; state.y++; }
+  state.sel = 1; render();
+}
+$('#prev').onclick = () => go(-1);
+$('#next').onclick = () => go(1);
+$('#today').onclick = goToday;
+$('#mSel').onchange = e => { state.m = +e.target.value; state.sel = 1; render(); };
+$('#ySel').onchange = e => { const v = parseInt(e.target.value, 10); if (v >= 1 && v <= 9999){ state.y = v; state.sel = 1; render(); } };
+
+$('#days').addEventListener('click', e => {
+  const b = e.target.closest('.cell[data-d]');
+  if (b){ state.sel = +b.dataset.d; render(); showModal(dayHtml()); }
+});
+$('#days').addEventListener('keydown', e => {            // arrow keys move between days
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+  if (!step) return;
+  const next = state.sel + step;
+  if (next >= 1 && next <= dim(state.y, state.m)){ e.preventDefault(); state.sel = next; render(); $(`.cell[data-d="${next}"]`).focus(); }
+});
+detail.addEventListener('click', e => {                  // tap a holiday in a list → jump to that day
+  const r = e.target.closest('.hrow'); if (!r) return;
+  state.y = +r.dataset.y; state.m = +r.dataset.m; state.sel = +r.dataset.d; render(); closeModal();
+});
+$('#close').onclick = closeModal;
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!modal.hidden) closeModal(); else if (!menu.hidden){ setMenu(false); menuBtn.focus(); }
+});
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "name": "Ethiopian Calendar – የኢትዮጵያ ቀን መቁጠሪያ",
+  "short_name": "EthCalendar",
+  "description": "Ethiopian & Gregorian calendar with holidays",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#10312a",
+  "theme_color": "#10312a",
+  "icons": [
+    {
+      "src": "icon.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
